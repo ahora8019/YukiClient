@@ -10,6 +10,11 @@
       "package": "com.ahora8019.sakuracraft",
       "versionCode": 1,
       "edgeToEdgeEnabled": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "93df1f2d-81cc-4992-bde1-572fa6293ad1"
+      }
     }
   }
 }
