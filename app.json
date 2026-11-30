@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "SakuraCraft",
+    "slug": "sakuracraft",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.ahora8019.sakuracraft",
+      "versionCode": 1,
+      "edgeToEdgeEnabled": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "dc611fa9-b841-4c11-bd45-e989186e2bab"
+      }
+    }
+  }
+}
