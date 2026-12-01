@@ -9,13 +9,14 @@ on:
   pull_request:
     branches:
       - main
+      - arena/277c0106-sakuracraft
 
 permissions:
   contents: read
 
 jobs:
   build-apk:
-    name: Build installable debug APK
+    name: Build standalone Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -26,6 +27,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -34,21 +36,21 @@ jobs:
           java-version: '17'
 
       - name: Install JavaScript dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Generate Android native project
         run: npx expo prebuild --platform android --no-install
 
-      - name: Build APK
+      - name: Build standalone APK with embedded JavaScript bundle
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleRelease --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SakuraCraft-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: SakuraCraft-Android-Standalone-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
