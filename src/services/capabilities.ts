@@ -14,17 +14,22 @@ export const capabilities = {
   runtime: {
     status: "not-connected",
     title: "Game runtime not connected",
-    description: "Minecraft cannot be launched from this preview.",
+    description: "Minecraft cannot be launched from this build. The runtime integration is a separate engineering track.",
   },
   versions: {
     status: "not-connected",
     title: "Version manager not connected",
-    description: "Versions can be managed here in a future milestone.",
+    description: "Version browsing shows labelled sample entries until the version service is wired in.",
+  },
+  profiles: {
+    status: "not-connected",
+    title: "Profile service not connected",
+    description: "Profiles below are labelled samples. Real profiles arrive with the launcher core.",
   },
   library: {
     status: "not-connected",
     title: "Library management not connected",
-    description: "Profiles, mods, and resource packs are planned for a future milestone.",
+    description: "Mods and resource packs are planned for a future milestone.",
   },
   device: {
     status: "not-connected",
@@ -33,7 +38,17 @@ export const capabilities = {
   },
   settings: {
     status: "planned",
-    title: "Preferences are not available yet",
-    description: "Launcher settings will be added in a future milestone.",
+    title: "Preferences preview",
+    description: "These controls shape this session only. Persistence arrives with the settings service.",
+  },
+  activity: {
+    status: "not-connected",
+    title: "Activity feed not connected",
+    description: "Entries below are labelled samples used to preview the layout.",
+  },
+  modLoaders: {
+    status: "planned",
+    title: "Mod loader support planned",
+    description: "Fabric, Forge, NeoForge and Quilt integration is planned for a later milestone.",
   },
 } as const satisfies Record<string, Capability>;

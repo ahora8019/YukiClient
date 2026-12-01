@@ -1,9 +1,11 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity } from "react-native";
-import { colors } from "../theme/tokens";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { neutral, radii, spacing, typography } from "../theme/tokens";
+import { usePalette } from "../state/AppProvider";
+import { AppIcon, type IconName } from "./ui/AppIcon";
 
 type QuickCardProps = {
-  icon: string;
+  icon: IconName;
   title: string;
   detail: string;
   onPress: () => void;
@@ -11,29 +13,66 @@ type QuickCardProps = {
 
 /** Home-screen shortcut card that navigates to a launcher section. */
 export function QuickCard({ icon, title, detail, onPress }: QuickCardProps) {
+  const palette = usePalette();
   return (
-    <TouchableOpacity
+    <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Open ${title}`}
       accessibilityHint={detail}
-      style={styles.quickCard}
       onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <Text style={styles.quickIcon}>{icon}</Text>
-      <Text style={styles.quickTitle}>{title}</Text>
-      <Text style={styles.quickDetail}>{detail}</Text>
-      <Text style={styles.cardArrow}>↗</Text>
-    </TouchableOpacity>
+      <View style={[styles.iconWrap, { backgroundColor: palette.accentMuted, borderColor: palette.accentBorder }]}>
+        <AppIcon name={icon} size={17} color={palette.accent} />
+      </View>
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.detail} numberOfLines={2}>
+        {detail}
+      </Text>
+      <View style={styles.arrow}>
+        <AppIcon name="arrow-forward" size={13} color={neutral.textTertiary} />
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  quickCard: {
-    width: "48.2%", minHeight: 132, padding: 15, marginBottom: 11,
-    borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
+  card: {
+    width: "48.5%",
+    minHeight: 116,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    borderRadius: radii.lg,
+    backgroundColor: neutral.surface,
+    borderWidth: 1,
+    borderColor: neutral.border,
   },
-  quickIcon: { color: "#F3A6C8", fontSize: 20, marginBottom: 12 },
-  quickTitle: { color: "#F5F2F7", fontSize: 13, fontWeight: "800" },
-  quickDetail: { color: "#858D9D", fontSize: 10, marginTop: 5 },
-  cardArrow: { color: "#777F90", position: "absolute", right: 14, top: 13, fontSize: 14 },
+  pressed: {
+    backgroundColor: neutral.surfaceRaised,
+    borderColor: neutral.borderStrong,
+  },
+  iconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.md,
+  },
+  title: {
+    ...typography.body,
+    color: neutral.textPrimary,
+    fontWeight: "800",
+  },
+  detail: {
+    ...typography.caption,
+    color: neutral.textTertiary,
+    marginTop: spacing.xs,
+  },
+  arrow: {
+    position: "absolute",
+    right: spacing.lg,
+    top: spacing.lg,
+  },
 });
