@@ -72,3 +72,16 @@ export function isJsonValue(value: unknown): value is JsonValue {
   }
   return false;
 }
+
+/** Structural deep copy for JSON values (no shared references). */
+export function cloneJson(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(cloneJson);
+  if (value !== null && typeof value === "object") {
+    const copy: Record<string, JsonValue> = {};
+    for (const [key, item] of Object.entries(value)) {
+      copy[key] = cloneJson(item);
+    }
+    return copy;
+  }
+  return value;
+}
