@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { LauncherError } from "./src/core/errors/launcher-error";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -11,7 +12,7 @@ import { TopBar } from "./src/components/TopBar";
 import { TabBar } from "./src/components/TabBar";
 import { AppIcon } from "./src/components/ui/AppIcon";
 import { HomeScreen } from "./src/screens/HomeScreen";
-import { bootstrapLauncherCore } from "./src/services/launcherCore";
+import { createBootstrapController, type BootstrapState } from "./src/services/bootstrap";
 import { VersionsScreen } from "./src/screens/VersionsScreen";
 import { ProfilesScreen } from "./src/screens/ProfilesScreen";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
@@ -22,6 +23,32 @@ const SUB_SCREEN_TITLES: Record<SubScreen, string> = {
   Library: "Library",
   Device: "Device",
 };
+
+/** Minimal recovery surface: shown only when the core bootstrap failed. */
+function BootstrapFailureBanner({
+  errors,
+  onRetry,
+}: {
+  errors: readonly LauncherError[];
+  onRetry: () => void;
+}) {
+  return (
+    <View style={styles.bootstrapBanner}>
+      <Text style={styles.bootstrapBannerText}>
+        Launcher core failed to start ({errors[0]?.code ?? "unknown"}).
+      </Text>
+      <Pressable
+        onPress={onRetry}
+        accessibilityRole="button"
+        accessibilityLabel="Retry launcher core bootstrap"
+        hitSlop={10}
+        style={({ pressed }) => [styles.bootstrapRetry, pressed && styles.backPressed]}
+      >
+        <Text style={styles.bootstrapRetryLabel}>Retry</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 /** Back header shown while a sub-screen overlay is open. */
 function SubScreenHeader({ title, onBack }: { title: string; onBack: () => void }) {
@@ -119,15 +146,28 @@ function Shell() {
  * UI only: the game runtime is intentionally not connected at this stage.
  */
 export default function App() {
-  // Start the launcher core in the background; the UI keeps rendering
-  // independently of core readiness (errors surface via core events).
+  const bootstrap = useMemo(() => createBootstrapController(), []);
+  const [bootstrapState, setBootstrapState] = useState<BootstrapState>(bootstrap.getState());
+
+  // The controller never rejects: every bootstrap failure becomes a recorded
+  // "failed" state (banner below) plus a logged error — nothing is dropped.
   useEffect(() => {
-    void bootstrapLauncherCore();
-  }, []);
+    const unsubscribe = bootstrap.subscribe(setBootstrapState);
+    void bootstrap.start();
+    return unsubscribe;
+  }, [bootstrap]);
 
   return (
     <SafeAreaProvider>
       <AppProvider>
+        {bootstrapState.status === "failed" ? (
+          <BootstrapFailureBanner
+            errors={bootstrapState.errors}
+            onRetry={() => {
+              void bootstrap.retry();
+            }}
+          />
+        ) : null}
         <Shell />
       </AppProvider>
     </SafeAreaProvider>
@@ -176,5 +216,28 @@ const styles = StyleSheet.create({
   },
   backSpacer: {
     minWidth: 72,
+  },
+  bootstrapBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    backgroundColor: neutral.bgChrome,
+    borderBottomWidth: 1,
+    borderBottomColor: neutral.divider,
+  },
+  bootstrapBannerText: {
+    ...typography.caption,
+    color: neutral.textSecondary,
+    flex: 1,
+  },
+  bootstrapRetry: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  bootstrapRetryLabel: {
+    ...typography.caption,
+    fontWeight: "700",
   },
 });

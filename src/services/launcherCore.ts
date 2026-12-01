@@ -42,6 +42,17 @@ export function bootstrapLauncherCore(): Promise<BootstrapResult> {
   return bootstrapPromise;
 }
 
+/**
+ * Controlled recovery: a failed core is terminal by design (fail-fast), so
+ * retrying means abandoning it and attempting a bootstrap on a fresh core
+ * instance. Also usable as the "fresh attempt" entry point.
+ */
+export function retryBootstrapLauncherCore(): Promise<BootstrapResult> {
+  instance = null;
+  bootstrapPromise = null;
+  return bootstrapLauncherCore();
+}
+
 async function runBootstrap(): Promise<BootstrapResult> {
   const core = getLauncherCore();
 
