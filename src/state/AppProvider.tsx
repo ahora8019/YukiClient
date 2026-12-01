@@ -10,6 +10,7 @@ import React, {
 import { AccessibilityInfo } from "react-native";
 import type { AccentId, Palette } from "../theme/themes";
 import { paletteFor } from "../theme/themes";
+import { resolveReduceMotion, type ReduceMotionSetting } from "./reduce-motion";
 
 /**
  * Session-only UI state for the launcher shell.
@@ -112,7 +113,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const reduceMotion = state.reduceMotion ?? systemReduceMotion;
+  const reduceMotion = resolveReduceMotion(state.reduceMotion, systemReduceMotion);
 
   const value = useMemo<AppContextValue>(
     () => ({

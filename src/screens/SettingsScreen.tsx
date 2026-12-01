@@ -3,12 +3,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { neutral, radii, spacing, typography } from "../theme/tokens";
 import { useApp, useAppActions, usePalette } from "../state/AppProvider";
+import { settingFromSwitch } from "../state/reduce-motion";
 import {
   accentThemes,
   type AccentId,
 } from "../theme/themes";
 import type { ScreenNavigation } from "../navigation/tabs";
 import { capabilities } from "../services/capabilities";
+import { APP_VERSION } from "../services/app-version";
 import { Button } from "../components/ui/Button";
 import { Panel, Overline } from "../components/ui/Panel";
 import { SectionHeader } from "../components/ui/SectionHeader";
@@ -98,7 +100,7 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
           title="Reduce motion"
           description="Minimise transitions and press animations."
           value={reduceMotion}
-          onValueChange={(v) => actions.setReduceMotion(v ? true : null)}
+          onValueChange={(v) => actions.setReduceMotion(settingFromSwitch(v))}
         />
         <View style={styles.divider} />
         <ListRow
@@ -185,7 +187,7 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
           </View>
           <View style={styles.aboutTitleWrap}>
             <Text style={styles.aboutTitle}>SakuraCraft</Text>
-            <Text style={styles.aboutVersion}>v0.2.0 · Launcher UI preview</Text>
+            <Text style={styles.aboutVersion}>v{APP_VERSION} · Launcher UI preview</Text>
           </View>
           <StatusBadge kind="sample" label="PREVIEW" />
         </View>
