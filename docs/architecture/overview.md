@@ -42,7 +42,7 @@ SakuraCraft یک لانچر چندسکویی Minecraft Java Edition است (Andr
 - `src/contracts/` فقط نوع است (type-only) — هیچ کد اجرایی ندارد.
 - `src/core/` هرگز به `src/modules/` وابسته نیست؛ ماژول‌ها از راه interface ثبت می‌شوند.
 - ساخت args جاوا (buildJvmArgs) به `LaunchPlanDeps` **تزریق** می‌شود (Dependency Injection) تا هسته به ماژول runtime وابسته نشود.
-- ذخیره‌سازی (KeyValueStore) تزریقی است؛ ProfileManager هیچ‌وقت مستقیم AsyncStorage صدا نمی‌زند.
+- ذخیره‌سازی (KeyValueStore) **حتماً** تزریقی است (required)؛ انتخاب پیاده‌سازی فقط در Composition Root (`src/services/launcherCore.ts`) — هسته هرگز پیاده‌سازی نمی‌سازد (تست‌شده با تست معماری و تست Store سفارشی).
 - Adapter بومی از interface `PlatformAdapter` پیروی می‌کند؛ کد مشترک هیچ فرض Android ندارد.
 
 ## ۴. جریان داده (خلاصه)

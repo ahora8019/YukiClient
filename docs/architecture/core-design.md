@@ -69,16 +69,24 @@ core.events: EventBus<CoreEventMap>
 
 ## ۵. ذخیره‌سازی (`src/contracts/storage.ts`, `src/storage/memory-store.ts`)
 
-- قرارداد `KeyValueStore`: `get/set/remove/keys` روی `JsonValue`.
+- قرارداد `KeyValueStore`: `get/set/delete/keys` روی `JsonValue`.
+- **Dependency Inversion اجباری:** `LauncherCore` فقط به قرارداد وابسته است؛ `storage` یک ورودیِ **لازم** (`required`) است و هیچ پیاده‌سازی‌ای در هسته ساخته نمی‌شود. انتخاب پیاده‌سازی (فعلاً `InMemoryKeyValueStore`) فقط در **Composition Root** (`src/services/launcherCore.ts`) انجام می‌شود. این قاعده با تست معماری (اسکن import های `launcher-core.ts`) و تست رفتاری (اجرای کامل چرخهٔ حیات روی یک `KeyValueStore` سفارشی) محافظت می‌شود.
 - پیاده‌سازی فعلی `InMemoryKeyValueStore`: کپی عمیق در ورود/خروج (ایزوله از mutation بیرونی)، ردِ مقدار غیر JSON با `STORAGE_INVALID_VALUE`.
 - **آینده:** adapter پایدار (AsyncStorage/فایل) بدون تغییر ماژول‌ها؛ اکنون عمداً اضافه نشده تا dependency بومی جدید بی‌جهت اضافه نشود.
 
-## ۶. ProfileManager (`src/modules/profiles/`)
+## ۶. Bootstrap کنترلر (`src/services/bootstrap.ts`)
+
+- ماشین حالت framework-free برای راه‌اندازی هسته از UI: `loading → ready | failed` با اشتراک listener.
+- `start()` حداکثر یک بار اجرا می‌شود (idempotent)؛ `retry()` بازیابی کنترل‌شده است (هستهٔ fail-fast بازیابی‌ناپذیر است → تلاش تازه روی instance تازه از راه `retryBootstrapLauncherCore`).
+- **قرارداد سخت‌گیرانه:** هیچ Promise خروجی reject نمی‌شود؛ هر خطا (نتیجهٔ `err` یا exception غیرمنتظره) به state `failed` + فراخوانی `onError` (پیش‌فرض `console.error`) تبدیل می‌شود. خطای listenerها نیز جداگانه گزارش می‌شود.
+- UI فقط به این کنترلر وصل است: پیام خطای کوچک با دکمهٔ Retry در حالت `failed` (تغییر UI حداقلی)؛ مسیرهای موفق/شکست/Retry با تست‌های واقعی (هستهٔ واقعی + ماژول واقعیِ شکست‌خورده) پوشش داده شده‌اند.
+
+## ۷. ProfileManager (`src/modules/profiles/`)
 
 - `validateProfile(unknown) → Result<Profile, ValidationError[]>`: همهٔ خطاهای فیلدی یک‌جا؛ فیلدهای ناشناخته نادیده (سازگاری رو به جلو)؛ نام trim و حداکثر ۴۸؛ شناسه slug؛ حافظه ۲۵۶–۸۱۹۲ (ثابت‌های نام‌دار)؛ preset/loader بازه‌دار.
 - `ProfileManager(storage)`: `create/get/list/update/remove`. شناسه immutable در update؛ remove idempotent؛ ورودی‌های ذخیره‌شدهٔ نامعتبر هنگام خواندن نادیده گرفته می‌شوند (هرگز به‌صورت پروفایل جعلی ظاهر نمی‌شوند).
 
-## ۷. تست‌ها
+## ۸. تست‌ها
 
 - همهٔ منطق‌های بالا تست منفی/لبه دارند (۱۰۶ تست، ۱۹ فایل): گذار نامعتبر، init شکست‌خورده، حلقهٔ وابستگی، shutdown دومرحله‌ای، مقدار صفر واقعی در برابر unavailable، مرزهای حافظه، تشخیص حلقهٔ inheritance و … .
 - تست یکپارچگی (`src/core/application/integration.test.ts`) ماژول‌های واقعی را از راه هسته بالا می‌آورد و رفتار end-to-end را بدون UI بررسی می‌کند.
