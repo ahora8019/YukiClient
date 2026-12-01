@@ -8,7 +8,7 @@ import type { IconName } from "../components/ui/AppIcon";
 export type Tab = "Home" | "Versions" | "Profiles" | "Settings";
 
 /** Full-screen sections reachable from Home shortcuts (overlay with back). */
-export type SubScreen = "Library" | "Device";
+export type SubScreen = "Library" | "Device" | "Compatibility";
 
 export interface TabDef {
   readonly key: Tab;

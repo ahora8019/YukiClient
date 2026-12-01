@@ -136,6 +136,12 @@ export function HomeScreen({ navigation }: HomeScreenProps) {
           detail="Hardware overview"
           onPress={() => navigation.openSubScreen("Device")}
         />
+        <QuickCard
+          icon="speedometer"
+          title="Compatibility"
+          detail="Analyze device fitness"
+          onPress={() => navigation.openSubScreen("Compatibility")}
+        />
       </View>
       </ScrollView>
     </Animated.View>

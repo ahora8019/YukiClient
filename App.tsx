@@ -18,10 +18,12 @@ import { ProfilesScreen } from "./src/screens/ProfilesScreen";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
 import { LibraryScreen } from "./src/screens/LibraryScreen";
 import { DeviceScreen } from "./src/screens/DeviceScreen";
+import { DeviceCompatScreen } from "./src/screens/DeviceCompatScreen";
 
 const SUB_SCREEN_TITLES: Record<SubScreen, string> = {
   Library: "Library",
   Device: "Device",
+  Compatibility: "Compatibility",
 };
 
 /** Minimal recovery surface: shown only when the core bootstrap failed. */
@@ -103,6 +105,14 @@ function Shell() {
         <View style={styles.contentFill}>
           <SubScreenHeader title={SUB_SCREEN_TITLES.Device} onBack={closeSubScreen} />
           <DeviceScreen />
+        </View>
+      );
+    }
+    if (subScreen === "Compatibility") {
+      return (
+        <View style={styles.contentFill}>
+          <SubScreenHeader title={SUB_SCREEN_TITLES.Compatibility} onBack={closeSubScreen} />
+          <DeviceCompatScreen />
         </View>
       );
     }
