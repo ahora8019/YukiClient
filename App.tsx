@@ -8,6 +8,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { FeatureState } from "./src/components/FeatureState";
+import { capabilities } from "./src/services/capabilities";
+import { colors } from "./src/theme/tokens";
 
 type Tab = "Home" | "Versions" | "Library" | "Device" | "Settings";
 
@@ -40,6 +43,8 @@ function HomeScreen({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Play is not available yet"
+          accessibilityHint={capabilities.runtime.description}
+          accessibilityState={{ disabled: true }}
           disabled
           style={[styles.playButton, styles.playButtonDisabled]}
         >
@@ -47,7 +52,7 @@ function HomeScreen({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
           <Text style={styles.playText}>PLAY</Text>
           <Text style={styles.soonText}>COMING SOON</Text>
         </TouchableOpacity>
-        <Text style={styles.playHint}>Game runtime is not connected yet</Text>
+        <Text style={styles.playHint}>{capabilities.runtime.title}</Text>
       </View>
 
       <View style={styles.sectionHeading}>
@@ -85,7 +90,13 @@ function QuickCard({
   onPress: () => void;
 }) {
   return (
-    <TouchableOpacity accessibilityRole="button" style={styles.quickCard} onPress={onPress}>
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${title}`}
+      accessibilityHint={detail}
+      style={styles.quickCard}
+      onPress={onPress}
+    >
       <Text style={styles.quickIcon}>{icon}</Text>
       <Text style={styles.quickTitle}>{title}</Text>
       <Text style={styles.quickDetail}>{detail}</Text>
@@ -100,29 +111,25 @@ function PlaceholderScreen({ tab }: { tab: Exclude<Tab, "Home"> }) {
       icon: "▣",
       title: "Game versions",
       subtitle: "Your game profiles will live here.",
-      detail: "No versions installed",
-      action: "VERSION MANAGER · COMING SOON",
+      capability: capabilities.versions,
     },
     Library: {
       icon: "◇",
       title: "Your library",
       subtitle: "Keep your mods and resource packs organized.",
-      detail: "Your library is empty",
-      action: "LIBRARY MANAGEMENT · COMING SOON",
+      capability: capabilities.library,
     },
     Device: {
       icon: "▤",
       title: "Device overview",
       subtitle: "A quick look at the hardware running SakuraCraft.",
-      detail: "Device profiling is not connected yet",
-      action: "HARDWARE DETECTION · COMING SOON",
+      capability: capabilities.device,
     },
     Settings: {
       icon: "⚙",
       title: "Settings",
       subtitle: "Shape the launcher around the way you play.",
-      detail: "No preferences to configure yet",
-      action: "LAUNCHER PREFERENCES · COMING SOON",
+      capability: capabilities.settings,
     },
   }[tab];
 
@@ -134,10 +141,7 @@ function PlaceholderScreen({ tab }: { tab: Exclude<Tab, "Home"> }) {
       <Text style={styles.emptyEyebrow}>SAKURACRAFT / {tab.toUpperCase()}</Text>
       <Text style={styles.emptyTitle}>{content.title}</Text>
       <Text style={styles.emptySubtitle}>{content.subtitle}</Text>
-      <View style={styles.emptyCard}>
-        <Text style={styles.emptyCardTitle}>{content.detail}</Text>
-        <Text style={styles.emptyCardHint}>{content.action}</Text>
-      </View>
+      <FeatureState capability={content.capability} />
     </View>
   );
 }
@@ -171,13 +175,14 @@ export default function App() {
           <Text style={styles.footer}>SAKURACRAFT · BUILT FOR YOUR NEXT WORLD</Text>
         </ScrollView>
 
-        <View style={styles.tabBar}>
+        <View style={styles.tabBar} accessibilityRole="tablist" accessibilityLabel="Main navigation">
           {tabs.map((tab) => {
             const active = activeTab === tab.key;
             return (
               <TouchableOpacity
                 key={tab.key}
-                accessibilityRole="button"
+                accessibilityRole="tab"
+                accessibilityLabel={tab.key}
                 accessibilityState={{ selected: active }}
                 onPress={() => setActiveTab(tab.key)}
                 style={styles.tabItem}
@@ -195,10 +200,10 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#0A0D14" },
-  app: { flex: 1, backgroundColor: "#0A0D14" },
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  app: { flex: 1, backgroundColor: colors.background },
   topbar: {
-    height: 72, paddingHorizontal: 20, flexDirection: "row",
+    minHeight: 72, paddingVertical: 8, paddingHorizontal: 20, flexDirection: "row",
     alignItems: "center", borderBottomWidth: 1, borderBottomColor: "#1C2230",
   },
   brandMark: {
@@ -208,24 +213,24 @@ const styles = StyleSheet.create({
   brandMarkText: { color: "#17111A", fontSize: 23, fontWeight: "800" },
   brandTextWrap: { marginLeft: 11 },
   brandName: { color: "#F5F2F7", fontSize: 15, letterSpacing: 2.1, fontWeight: "800" },
-  brandAccent: { color: "#F3A6C8" },
-  brandCaption: { color: "#7D8495", fontSize: 8, letterSpacing: 1.65, marginTop: 3 },
+  brandAccent: { color: colors.accent },
+  brandCaption: { color: "#7D8495", fontSize: 10, letterSpacing: 1.65, marginTop: 3 },
   previewBadge: {
     marginLeft: "auto", borderWidth: 1, borderColor: "#604257",
     backgroundColor: "#241824", borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6,
   },
-  previewBadgeText: { color: "#F3A6C8", fontSize: 9, fontWeight: "800", letterSpacing: 1 },
+  previewBadgeText: { color: "#F3A6C8", fontSize: 11, fontWeight: "800", letterSpacing: 1 },
   content: { flex: 1 },
   contentInner: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 24 },
   hero: {
-    backgroundColor: "#171724", borderRadius: 24, padding: 22, overflow: "hidden",
+    backgroundColor: colors.surfaceRaised, borderRadius: 24, padding: 22, overflow: "hidden",
     borderWidth: 1, borderColor: "#30283A", minHeight: 340,
   },
   heroGlow: {
     position: "absolute", width: 210, height: 210, borderRadius: 110,
     backgroundColor: "#63334F", opacity: 0.22, right: -80, top: -75,
   },
-  eyebrow: { color: "#F3A6C8", fontSize: 9, fontWeight: "800", letterSpacing: 1.7 },
+  eyebrow: { color: "#F3A6C8", fontSize: 11, fontWeight: "800", letterSpacing: 1.7 },
   heroTitle: { color: "#FFF9FC", fontSize: 39, lineHeight: 43, fontWeight: "800", marginTop: 19, letterSpacing: -1.1 },
   heroCopy: { color: "#B5B1C0", fontSize: 13, lineHeight: 20, marginTop: 11, maxWidth: 240 },
   versionPill: {
@@ -234,7 +239,7 @@ const styles = StyleSheet.create({
     borderRadius: 20, marginTop: 19,
   },
   pulse: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#F3A6C8", marginRight: 7 },
-  versionText: { color: "#D8C8D2", fontSize: 8, letterSpacing: 1, fontWeight: "700" },
+  versionText: { color: "#D8C8D2", fontSize: 10, letterSpacing: 1, fontWeight: "700" },
   playButton: {
     height: 54, borderRadius: 15, marginTop: 23, flexDirection: "row",
     alignItems: "center", justifyContent: "center", backgroundColor: "#F3A6C8",
@@ -242,15 +247,15 @@ const styles = StyleSheet.create({
   playButtonDisabled: { opacity: 0.82 },
   playIcon: { color: "#21131D", fontSize: 14, marginRight: 10 },
   playText: { color: "#21131D", fontSize: 13, fontWeight: "900", letterSpacing: 2 },
-  soonText: { color: "#5E3B50", fontSize: 8, fontWeight: "900", letterSpacing: 1, marginLeft: 10 },
+  soonText: { color: "#5E3B50", fontSize: 10, fontWeight: "900", letterSpacing: 1, marginLeft: 10 },
   playHint: { color: "#81798B", fontSize: 10, textAlign: "center", marginTop: 9 },
   sectionHeading: { flexDirection: "row", alignItems: "center", marginTop: 28, marginBottom: 13 },
   label: { color: "#F2EDF2", fontSize: 10, fontWeight: "800", letterSpacing: 1.5 },
-  sectionNote: { color: "#747B8B", fontSize: 8, letterSpacing: 1.2, marginLeft: "auto" },
+  sectionNote: { color: "#747B8B", fontSize: 10, letterSpacing: 1.2, marginLeft: "auto" },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
   quickCard: {
     width: "48.2%", minHeight: 132, padding: 15, marginBottom: 11,
-    borderRadius: 17, backgroundColor: "#121722", borderWidth: 1, borderColor: "#242C3A",
+    borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
   },
   quickIcon: { color: "#F3A6C8", fontSize: 20, marginBottom: 12 },
   quickTitle: { color: "#F5F2F7", fontSize: 13, fontWeight: "800" },
@@ -270,25 +275,19 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: "#57384E", alignItems: "center", justifyContent: "center",
   },
   emptyIcon: { color: "#F3A6C8", fontSize: 31 },
-  emptyEyebrow: { color: "#F3A6C8", fontSize: 9, fontWeight: "800", letterSpacing: 1.8, marginTop: 25 },
+  emptyEyebrow: { color: "#F3A6C8", fontSize: 11, fontWeight: "800", letterSpacing: 1.8, marginTop: 25 },
   emptyTitle: { color: "#F7F2F7", fontSize: 25, fontWeight: "800", marginTop: 10 },
   emptySubtitle: { color: "#9299A8", fontSize: 12, textAlign: "center", marginTop: 8, lineHeight: 19, maxWidth: 260 },
-  emptyCard: {
-    width: "100%", marginTop: 35, padding: 20, borderRadius: 18,
-    backgroundColor: "#121722", borderWidth: 1, borderColor: "#252D3B",
-  },
-  emptyCardTitle: { color: "#EDE9EF", fontSize: 13, fontWeight: "700" },
-  emptyCardHint: { color: "#F3A6C8", fontSize: 8, letterSpacing: 1.1, marginTop: 11, fontWeight: "800" },
-  footer: { color: "#555D6B", fontSize: 8, textAlign: "center", letterSpacing: 1.1, marginTop: 24, marginBottom: 6 },
+  footer: { color: "#555D6B", fontSize: 10, textAlign: "center", letterSpacing: 1.1, marginTop: 24, marginBottom: 6 },
   tabBar: {
-    height: 70, paddingBottom: 7, paddingTop: 8, paddingHorizontal: 8,
-    flexDirection: "row", backgroundColor: "#0F141E",
+    minHeight: 70, paddingBottom: 7, paddingTop: 8, paddingHorizontal: 8,
+    flexDirection: "row", backgroundColor: colors.surfaceMuted,
     borderTopWidth: 1, borderTopColor: "#242B38",
   },
-  tabItem: { flex: 1, alignItems: "center", justifyContent: "center" },
-  tabIcon: { color: "#697283", fontSize: 19, height: 24 },
+  tabItem: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  tabIcon: { color: "#697283", fontSize: 19, minHeight: 24 },
   tabIconActive: { color: "#F3A6C8" },
-  tabLabel: { color: "#697283", fontSize: 9, marginTop: 2 },
+  tabLabel: { color: "#697283", fontSize: 11, marginTop: 2 },
   tabLabelActive: { color: "#F3A6C8", fontWeight: "800" },
   activeDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: "#F3A6C8", marginTop: 3 },
 });
