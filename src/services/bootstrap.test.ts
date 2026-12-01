@@ -129,3 +129,59 @@ describe("createBootstrapController", () => {
     expect(controller.getState().status).toBe("ready");
   });
 });
+
+describe("bootstrap error containment (onError sink failures)", () => {
+  it("records the failed state even when the onError sink itself throws", async () => {
+    const controller = createBootstrapController({
+      run: () => attemptWith(failingModule()),
+      onError: () => {
+        throw new Error("sink is broken");
+      },
+    });
+
+    const final = await controller.start();
+
+    expect(final.status).toBe("failed");
+    if (final.status === "failed") {
+      expect(final.errors[0]?.code).toBe("CORE_MODULE_INIT_FAILED");
+    }
+    expect(controller.getState().status).toBe("failed");
+  });
+
+  it("keeps the no-reject contract when listeners and onError both throw", async () => {
+    const controller = createBootstrapController({
+      run: () => Promise.reject(new Error("unexpected bootstrap crash")),
+      onError: () => {
+        throw new Error("sink is broken");
+      },
+    });
+    controller.subscribe(() => {
+      throw new Error("listener is broken");
+    });
+
+    const final = await controller.start();
+
+    expect(final.status).toBe("failed");
+    if (final.status === "failed") {
+      expect(final.errors[0]?.code).toBe("CORE_BOOTSTRAP_FAILED");
+    }
+  });
+
+  it("retry still recovers after a throwing sink", async () => {
+    let attempt = 0;
+    const controller = createBootstrapController({
+      run: () => {
+        attempt += 1;
+        return attempt === 1
+          ? attemptWith(failingModule())
+          : attemptWith(new ProfilesModule());
+      },
+      onError: () => {
+        throw new Error("sink is broken");
+      },
+    });
+
+    expect((await controller.start()).status).toBe("failed");
+    expect((await controller.retry()).status).toBe("ready");
+  });
+});

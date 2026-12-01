@@ -60,12 +60,29 @@ export function createBootstrapController(
   let inflight: Promise<BootstrapState> | null = null;
   const listeners = new Set<(state: BootstrapState) => void>();
 
+  /**
+   * Fully contained error sink: a throwing `onError` must never prevent
+   * state recording or break the no-reject contract. Last-resort logging is
+   * best-effort too (console may be unavailable).
+   */
+  function report(errors: readonly LauncherError[]): void {
+    try {
+      onError(errors);
+    } catch (thrown) {
+      try {
+        console.error("[bootstrap] onError sink failed:", thrown);
+      } catch {
+        // Logging is unavailable; nothing else is safe to do here.
+      }
+    }
+  }
+
   function notify(next: BootstrapState): void {
     for (const listener of [...listeners]) {
       try {
         listener(next);
       } catch (thrown) {
-        onError([
+        report([
           new LauncherError("CORE_BOOTSTRAP_FAILED", "bootstrap state listener failed", {
             cause: thrown,
           }),
@@ -80,9 +97,11 @@ export function createBootstrapController(
     return next;
   }
 
+  /** Records the failed state first; reporting can never block recording. */
   function fail(errors: readonly LauncherError[]): BootstrapState {
-    onError(errors);
-    return transition({ status: "failed", errors });
+    const next = transition({ status: "failed", errors });
+    report(errors);
+    return next;
   }
 
   async function attempt(): Promise<BootstrapResult> {
