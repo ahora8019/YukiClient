@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,6 +11,7 @@ import { TopBar } from "./src/components/TopBar";
 import { TabBar } from "./src/components/TabBar";
 import { AppIcon } from "./src/components/ui/AppIcon";
 import { HomeScreen } from "./src/screens/HomeScreen";
+import { bootstrapLauncherCore } from "./src/services/launcherCore";
 import { VersionsScreen } from "./src/screens/VersionsScreen";
 import { ProfilesScreen } from "./src/screens/ProfilesScreen";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
@@ -118,6 +119,12 @@ function Shell() {
  * UI only: the game runtime is intentionally not connected at this stage.
  */
 export default function App() {
+  // Start the launcher core in the background; the UI keeps rendering
+  // independently of core readiness (errors surface via core events).
+  useEffect(() => {
+    void bootstrapLauncherCore();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <AppProvider>
