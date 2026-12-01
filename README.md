@@ -15,17 +15,31 @@ This repository contains the first Expo / React Native application shell:
 
 > Minecraft installation, authentication, Java runtime, rendering, mods, and gameplay are intentionally not implemented in this milestone.
 
+## Repository layout
+
+```
+App.tsx                 Launcher shell (top bar, content area, tab bar)
+src/
+  components/           Reusable UI components (TopBar, TabBar, QuickCard, FeatureState)
+  screens/              Screen compositions (Home, Placeholder sections)
+  navigation/           Tab model shared by screens and navigation UI
+  services/             Typed UI-only capability model (engine adapters plug in here later)
+  theme/                Shared design tokens
+docs/                   Architecture reviews and engineering notes
+```
+
 ## Stack
 
 - Expo SDK 54
-- React Native 0.81
+- React Native 0.81.5 (pinned to the Expo SDK 54 bundled expectation)
 - React 19
-- TypeScript
+- TypeScript (strict)
 
-## Local development
+## Development
 
 ```bash
 npm install
+npm run typecheck
 npx expo start
 ```
 
