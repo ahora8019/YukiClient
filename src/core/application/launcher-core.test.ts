@@ -1,5 +1,9 @@
+import { readFileSync } from "fs";
+import { join } from "path";
 import { InMemoryKeyValueStore } from "../../storage/memory-store";
 import type { ModuleContext, LauncherModule } from "../contracts/module";
+import type { KeyValueStore } from "../../contracts/storage";
+import type { JsonValue } from "../../shared/types";
 import { isLauncherError, LauncherError } from "../errors/launcher-error";
 import { createLauncherCore, LauncherCore } from "./launcher-core";
 
@@ -29,7 +33,7 @@ function makeModule(
 
 describe("LauncherCore registration", () => {
   it("registers modules and reports their state", () => {
-    const core = createLauncherCore();
+    const core = createLauncherCore({ storage: new InMemoryKeyValueStore() });
     const result = core.register(makeModule("profiles"));
     expect(result.ok).toBe(true);
     expect(core.getModuleState("profiles")).toBe("registered");
@@ -38,7 +42,7 @@ describe("LauncherCore registration", () => {
   });
 
   it("rejects duplicate module ids", () => {
-    const core = createLauncherCore();
+    const core = createLauncherCore({ storage: new InMemoryKeyValueStore() });
     core.register(makeModule("profiles"));
     const duplicate = core.register(makeModule("profiles"));
 
@@ -50,7 +54,7 @@ describe("LauncherCore registration", () => {
   });
 
   it("rejects malformed descriptors", () => {
-    const core = createLauncherCore();
+    const core = createLauncherCore({ storage: new InMemoryKeyValueStore() });
     const emptyId = core.register({
       descriptor: { id: "  ", version: "1.0.0", dependencies: [] },
       initialize: async () => {},
@@ -68,7 +72,7 @@ describe("LauncherCore registration", () => {
   });
 
   it("rejects registration after initialization started", async () => {
-    const core = createLauncherCore();
+    const core = createLauncherCore({ storage: new InMemoryKeyValueStore() });
     core.register(makeModule("profiles"));
     await core.initialize();
 
@@ -83,7 +87,7 @@ describe("LauncherCore registration", () => {
 describe("LauncherCore initialization", () => {
   it("initializes modules in dependency order and becomes ready", async () => {
     const log: string[] = [];
-    const core = createLauncherCore();
+    const core = createLauncherCore({ storage: new InMemoryKeyValueStore() });
     core.register(makeModule("devices", { log }));
     core.register(makeModule("profiles", { dependencies: ["storage-layer"], log }));
     core.register(makeModule("storage-layer", { log }));
@@ -108,7 +112,7 @@ describe("LauncherCore initialization", () => {
   });
 
   it("emits state and module lifecycle events", async () => {
-    const core = createLauncherCore();
+    const core = createLauncherCore({ storage: new InMemoryKeyValueStore() });
     const seen: string[] = [];
     core.events.on("core:state-changed", (p) => seen.push(`state:${p.previous}->${p.current}`));
     core.events.on("core:module-registered", (p) => seen.push(`registered:${p.moduleId}`));
@@ -129,7 +133,7 @@ describe("LauncherCore initialization", () => {
   });
 
   it("fails fast on a missing dependency and records the error", async () => {
-    const core = createLauncherCore();
+    const core = createLauncherCore({ storage: new InMemoryKeyValueStore() });
     core.register(makeModule("profiles", { dependencies: ["ghost"] }));
 
     const result = await core.initialize();
@@ -143,7 +147,7 @@ describe("LauncherCore initialization", () => {
   });
 
   it("detects dependency cycles", async () => {
-    const core = createLauncherCore();
+    const core = createLauncherCore({ storage: new InMemoryKeyValueStore() });
     core.register(makeModule("a", { dependencies: ["b"] }));
     core.register(makeModule("b", { dependencies: ["a"] }));
 
@@ -158,7 +162,7 @@ describe("LauncherCore initialization", () => {
 
   it("wraps module init failures, stops ready modules and fails the core", async () => {
     const log: string[] = [];
-    const core = createLauncherCore();
+    const core = createLauncherCore({ storage: new InMemoryKeyValueStore() });
     core.register(makeModule("first", { log }));
     core.register(
       makeModule("broken", {
@@ -184,7 +188,7 @@ describe("LauncherCore initialization", () => {
   });
 
   it("rejects a second initialization", async () => {
-    const core = createLauncherCore();
+    const core = createLauncherCore({ storage: new InMemoryKeyValueStore() });
     core.register(makeModule("profiles"));
     await core.initialize();
 
@@ -199,7 +203,7 @@ describe("LauncherCore initialization", () => {
 describe("LauncherCore shutdown", () => {
   it("stops modules in reverse initialization order", async () => {
     const log: string[] = [];
-    const core = createLauncherCore();
+    const core = createLauncherCore({ storage: new InMemoryKeyValueStore() });
     core.register(makeModule("a", { log }));
     core.register(makeModule("b", { log, dependencies: ["a"] }));
     await core.initialize();
@@ -213,7 +217,7 @@ describe("LauncherCore shutdown", () => {
 
   it("keeps stopping other modules when one shutdown fails and reports errors", async () => {
     const log: string[] = [];
-    const core = createLauncherCore();
+    const core = createLauncherCore({ storage: new InMemoryKeyValueStore() });
     const reported: LauncherError[] = [];
     core.events.on("core:error", (p) => reported.push(p.error));
 
@@ -244,7 +248,7 @@ describe("LauncherCore shutdown", () => {
   });
 
   it("rejects shutdown before the core is ready", async () => {
-    const core = new LauncherCore();
+    const core = new LauncherCore({ storage: new InMemoryKeyValueStore() });
     const result = await core.shutdown();
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -269,5 +273,86 @@ describe("LauncherCore shutdown", () => {
 
     expect(seenStore).toBe(storage);
     expect(await storage.get("probe")).toBe(true);
+  });
+});
+
+describe("storage dependency inversion", () => {
+  /** Minimal custom store, deliberately a different implementation. */
+  class MapKeyValueStore implements KeyValueStore {
+    private readonly map = new Map<string, JsonValue>();
+    async get(key: string): Promise<JsonValue | undefined> {
+      return this.map.get(key);
+    }
+    async set(key: string, value: JsonValue): Promise<void> {
+      this.map.set(key, value);
+    }
+    async delete(key: string): Promise<void> {
+      this.map.delete(key);
+    }
+    async keys(prefix?: string): Promise<readonly string[]> {
+      return [...this.map.keys()].filter((k) => prefix === undefined || k.startsWith(prefix));
+    }
+  }
+
+  it("runs the full lifecycle over an arbitrary KeyValueStore implementation", async () => {
+    const store = new MapKeyValueStore();
+    const core = createLauncherCore({ storage: store });
+
+    core.register(
+      makeModule("writer", {
+        onInit: async (context) => {
+          await context.storage.set("shared", { written: 42 });
+        },
+      }),
+    );
+    core.register(
+      makeModule("reader", {
+        dependencies: ["writer"],
+        onInit: async (context) => {
+          const shared = await context.storage.get("shared");
+          if (shared !== undefined) {
+            await context.storage.set("read-back", shared);
+          }
+        },
+      }),
+    );
+
+    const result = await core.initialize();
+    expect(result.ok).toBe(true);
+    // Data flowed through the custom store itself, not any built-in default.
+    expect(await store.get("read-back")).toEqual({ written: 42 });
+
+    const stopped = await core.shutdown();
+    expect(stopped.ok).toBe(true);
+    expect(core.getState()).toBe("stopped");
+  });
+
+  it("hands every module the exact injected store instance (no hidden default)", async () => {
+    const store = new MapKeyValueStore();
+    const core = new LauncherCore({ storage: store });
+    const seen: unknown[] = [];
+    for (const id of ["one", "two"]) {
+      core.register(
+        makeModule(id, {
+          onInit: async (context) => {
+            seen.push(context.storage);
+          },
+        }),
+      );
+    }
+
+    await core.initialize();
+
+    expect(seen).toHaveLength(2);
+    expect(seen[0]).toBe(store);
+    expect(seen[1]).toBe(store);
+  });
+});
+
+describe("core architecture rules", () => {
+  it("core must not import any concrete storage implementation", () => {
+    const source = readFileSync(join(__dirname, "launcher-core.ts"), "utf8");
+    expect(source).not.toContain("memory-store");
+    expect(source).not.toContain("InMemoryKeyValueStore");
   });
 });

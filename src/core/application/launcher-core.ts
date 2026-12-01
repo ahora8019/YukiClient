@@ -1,6 +1,5 @@
 import type { KeyValueStore } from "../../contracts/storage";
 import { err, ok, type Result } from "../../shared/types";
-import { InMemoryKeyValueStore } from "../../storage/memory-store";
 import type { CoreEventMap } from "../contracts/events";
 import type { LauncherModule, ModuleContext } from "../contracts/module";
 import { isLauncherError, LauncherError } from "../errors/launcher-error";
@@ -18,8 +17,12 @@ export interface CoreStatus {
 }
 
 export interface LauncherCoreOptions {
-  /** Storage injected into every module context (defaults to in-memory). */
-  readonly storage?: KeyValueStore;
+  /**
+   * Storage injected into every module context. Required: the core depends
+   * only on the `KeyValueStore` contract — choosing an implementation
+   * (in-memory now, persistent later) is the composition root's job.
+   */
+  readonly storage: KeyValueStore;
   /** Sink for event handler failures (defaults to silent isolation). */
   readonly onEventError?: (error: unknown, eventType: keyof CoreEventMap) => void;
 }
@@ -44,8 +47,8 @@ export class LauncherCore {
   private readonly initOrder: string[] = [];
   private readonly storage: KeyValueStore;
 
-  constructor(options: LauncherCoreOptions = {}) {
-    this.storage = options.storage ?? new InMemoryKeyValueStore();
+  constructor(options: LauncherCoreOptions) {
+    this.storage = options.storage;
     this.events = new EventBus<CoreEventMap>(options.onEventError);
   }
 
@@ -280,6 +283,6 @@ export class LauncherCore {
   }
 }
 
-export function createLauncherCore(options: LauncherCoreOptions = {}): LauncherCore {
+export function createLauncherCore(options: LauncherCoreOptions): LauncherCore {
   return new LauncherCore(options);
 }
