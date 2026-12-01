@@ -1,109 +1,251 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { QuickCard } from "../components/QuickCard";
-import type { Tab } from "../navigation/tabs";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { neutral, radii, spacing, typography } from "../theme/tokens";
+import { useApp, usePalette } from "../state/AppProvider";
+import type { ScreenNavigation } from "../navigation/tabs";
 import { capabilities } from "../services/capabilities";
-import { colors } from "../theme/tokens";
+import { sampleActivity, sampleProfiles, sampleVersions, SAMPLE_BADGE, formatMemory } from "../services/sampleData";
+import { Button } from "../components/ui/Button";
+import { Panel, Overline } from "../components/ui/Panel";
+import { SectionHeader } from "../components/ui/SectionHeader";
+import { StatTile } from "../components/ui/StatTile";
+import { StatusBadge } from "../components/ui/StatusBadge";
+import { ListRow } from "../components/ui/ListRow";
+import { QuickCard } from "../components/QuickCard";
+import { AppIcon } from "../components/ui/AppIcon";
 
 type HomeScreenProps = {
-  onNavigate: (tab: Tab) => void;
+  navigation: ScreenNavigation;
 };
 
-function Label({ children }: { children: React.ReactNode }) {
-  return <Text style={styles.label}>{children}</Text>;
-}
+/** Launcher home: identity, launch surface, honest status, summaries, shortcuts. */
+export function HomeScreen({ navigation }: HomeScreenProps) {
+  const palette = usePalette();
+  const { state, reduceMotion } = useApp();
+  const entering = reduceMotion ? undefined : FadeInDown.duration(260);
 
-/** Launcher home: hero with the (disabled) Play action and quick navigation. */
-export function HomeScreen({ onNavigate }: HomeScreenProps) {
+  const selectedVersion =
+    sampleVersions.find((v) => v.id === state.selectedVersionId) ?? sampleVersions[0];
+  const selectedProfile =
+    sampleProfiles.find((p) => p.id === state.selectedProfileId) ?? sampleProfiles[0];
+
   return (
-    <>
-      <View style={styles.hero}>
-        <View style={styles.heroGlow} />
-        <Text style={styles.eyebrow}>MOBILE JAVA EDITION LAUNCHER</Text>
-        <Text style={styles.heroTitle}>Your world.{"\n"}Your way.</Text>
-        <Text style={styles.heroCopy}>
-          A new home for your Minecraft adventures.
+    <Animated.View entering={entering} style={styles.flex}>
+      <ScrollView contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
+      {/* Hero */}
+      <Panel elevated style={styles.hero} >
+        <View style={styles.heroGlowWrap} pointerEvents="none">
+          <LinearGradient
+            colors={[palette.accentSoft, palette.accentMuted]}
+            style={styles.heroGlow}
+            start={{ x: 0.2, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          />
+        </View>
+        <Overline color={palette.accent}>MOBILE JAVA EDITION LAUNCHER</Overline>
+        <Text style={styles.heroTitle}>
+          Your world.{"\n"}Your way.
         </Text>
-        <View style={styles.versionPill}>
-          <View style={styles.pulse} />
-          <Text style={styles.versionText}>LAUNCHER PREVIEW · V0.1</Text>
-        </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Play is not available yet"
-          accessibilityHint={capabilities.runtime.description}
-          accessibilityState={{ disabled: true }}
-          disabled
-          style={[styles.playButton, styles.playButtonDisabled]}
-        >
-          <Text style={styles.playIcon}>▶</Text>
-          <Text style={styles.playText}>PLAY</Text>
-          <Text style={styles.soonText}>COMING SOON</Text>
-        </TouchableOpacity>
-        <Text style={styles.playHint}>{capabilities.runtime.title}</Text>
-      </View>
+        <Text style={styles.heroCopy}>
+          A focused, honest launcher shell — the runtime engine plugs in later.
+        </Text>
 
-      <View style={styles.sectionHeading}>
-        <Label>YOUR WORKSPACE</Label>
-        <Text style={styles.sectionNote}>QUICK ACCESS</Text>
-      </View>
-      <View style={styles.grid}>
-        <QuickCard icon="▣" title="Versions" detail="Manage game profiles" onPress={() => onNavigate("Versions")} />
-        <QuickCard icon="◇" title="Library" detail="Mods & resource packs" onPress={() => onNavigate("Library")} />
-        <QuickCard icon="▤" title="Device" detail="Hardware overview" onPress={() => onNavigate("Device")} />
-        <QuickCard icon="⚙" title="Settings" detail="Make it yours" onPress={() => onNavigate("Settings")} />
-      </View>
-      <View style={styles.notice}>
-        <Text style={styles.noticeIcon}>✦</Text>
-        <View style={styles.noticeBody}>
-          <Text style={styles.noticeTitle}>The foundation is taking shape</Text>
-          <Text style={styles.noticeCopy}>
-            This preview is the launcher interface. Minecraft installation and gameplay will arrive in later development phases.
-          </Text>
+        <View style={styles.versionRow}>
+          <View style={[styles.versionPill, { borderColor: palette.accentBorder, backgroundColor: palette.accentMuted }]}>
+            <AppIcon name="cube" size={13} color={palette.accent} />
+            <Text style={[styles.versionText, { color: palette.accentSoft }]} numberOfLines={1}>
+              {selectedVersion.name} · {selectedVersion.mcVersion}
+            </Text>
+          </View>
+          <Button
+            label="CHANGE"
+            variant="ghost"
+            size="md"
+            accessibilityHint="Opens the Versions screen"
+            onPress={() => navigation.openTab("Versions")}
+            style={styles.changeButton}
+          />
         </View>
+
+        <Button
+          label="PLAY"
+          variant="primary"
+          size="lg"
+          fullWidth
+          disabled
+          icon="play"
+          accessibilityHint={capabilities.runtime.description}
+          style={styles.playButton}
+        />
+        <Text style={styles.playHint}>{capabilities.runtime.title}</Text>
+
+        <View style={styles.badgeRow}>
+          <StatusBadge kind="notConnected" label="RUNTIME · NOT CONNECTED" />
+          <StatusBadge kind="sample" label={`${SAMPLE_BADGE} PROFILE · ${selectedProfile.name.toUpperCase()}`} />
+        </View>
+      </Panel>
+
+      {/* Device snapshot */}
+      <SectionHeader title="DEVICE SNAPSHOT" subtitle="Hardware profiling arrives with the Device Profiler service." />
+      <View style={styles.tileRow}>
+        <StatTile icon="speedometer" label="PERFORMANCE CLASS" value="—" hint="Not connected" />
+        <StatTile icon="hardware-chip" label="MEMORY" value="—" hint="Not connected" />
+        <StatTile icon="sparkles" label="GPU" value="—" hint="Not connected" />
       </View>
-    </>
+      <Panel style={styles.profileStrip}>
+        <Overline>ACTIVE PROFILE PREVIEW</Overline>
+        <Text style={styles.profileName}>{selectedProfile.name}</Text>
+        <Text style={styles.profileMeta}>
+          {selectedVersion.mcVersion} · {formatMemory(selectedProfile.memoryMb)} · {selectedProfile.description}
+        </Text>
+      </Panel>
+
+      {/* Recent activity */}
+      <SectionHeader
+        title="RECENT ACTIVITY"
+        action={<StatusBadge kind="sample" />}
+      />
+      <Panel style={styles.listPanel}>
+        {sampleActivity.map((item, i) => (
+          <View key={item.id}>
+            {i > 0 ? <View style={styles.rowDivider} /> : null}
+            <ListRow
+              icon={item.icon}
+              title={item.title}
+              subtitle={`${item.detail} · ${item.time}`}
+            />
+          </View>
+        ))}
+        <Text style={styles.footnote}>{capabilities.activity.description}</Text>
+      </Panel>
+
+      {/* Shortcuts */}
+      <SectionHeader title="SHORTCUTS" />
+      <View style={styles.grid}>
+        <QuickCard
+          icon="folder"
+          title="Library"
+          detail="Mods & resource packs"
+          onPress={() => navigation.openSubScreen("Library")}
+        />
+        <QuickCard
+          icon="phone-portrait"
+          title="Device"
+          detail="Hardware overview"
+          onPress={() => navigation.openSubScreen("Device")}
+        />
+      </View>
+      </ScrollView>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  wrap: { paddingBottom: spacing.xxl },
   hero: {
-    backgroundColor: colors.surfaceRaised, borderRadius: 24, padding: 22, overflow: "hidden",
-    borderWidth: 1, borderColor: "#30283A", minHeight: 340,
+    overflow: "hidden",
+    padding: spacing.xl,
+  },
+  heroGlowWrap: {
+    position: "absolute",
+    top: -70,
+    right: -60,
   },
   heroGlow: {
-    position: "absolute", width: 210, height: 210, borderRadius: 110,
-    backgroundColor: "#63334F", opacity: 0.22, right: -80, top: -75,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    opacity: 0.16,
   },
-  eyebrow: { color: "#F3A6C8", fontSize: 11, fontWeight: "800", letterSpacing: 1.7 },
-  heroTitle: { color: "#FFF9FC", fontSize: 39, lineHeight: 43, fontWeight: "800", marginTop: 19, letterSpacing: -1.1 },
-  heroCopy: { color: "#B5B1C0", fontSize: 13, lineHeight: 20, marginTop: 11, maxWidth: 240 },
+  heroTitle: {
+    ...typography.display,
+    color: neutral.textPrimary,
+    marginTop: spacing.lg,
+  },
+  heroCopy: {
+    ...typography.bodySmall,
+    color: neutral.textSecondary,
+    marginTop: spacing.sm,
+    maxWidth: 250,
+  },
+  versionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: spacing.xl,
+    gap: spacing.sm,
+  },
   versionPill: {
-    flexDirection: "row", alignItems: "center", alignSelf: "flex-start",
-    backgroundColor: "#252333", paddingHorizontal: 10, paddingVertical: 7,
-    borderRadius: 20, marginTop: 19,
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
   },
-  pulse: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#F3A6C8", marginRight: 7 },
-  versionText: { color: "#D8C8D2", fontSize: 10, letterSpacing: 1, fontWeight: "700" },
+  versionText: {
+    ...typography.caption,
+    flexShrink: 1,
+  },
+  changeButton: {
+    marginLeft: spacing.xs,
+  },
   playButton: {
-    height: 54, borderRadius: 15, marginTop: 23, flexDirection: "row",
-    alignItems: "center", justifyContent: "center", backgroundColor: "#F3A6C8",
+    marginTop: spacing.xl,
   },
-  playButtonDisabled: { opacity: 0.82 },
-  playIcon: { color: "#21131D", fontSize: 14, marginRight: 10 },
-  playText: { color: "#21131D", fontSize: 13, fontWeight: "900", letterSpacing: 2 },
-  soonText: { color: "#5E3B50", fontSize: 10, fontWeight: "900", letterSpacing: 1, marginLeft: 10 },
-  playHint: { color: "#81798B", fontSize: 10, textAlign: "center", marginTop: 9 },
-  sectionHeading: { flexDirection: "row", alignItems: "center", marginTop: 28, marginBottom: 13 },
-  label: { color: "#F2EDF2", fontSize: 10, fontWeight: "800", letterSpacing: 1.5 },
-  sectionNote: { color: "#747B8B", fontSize: 10, letterSpacing: 1.2, marginLeft: "auto" },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
-  notice: {
-    flexDirection: "row", padding: 15, borderRadius: 17, marginTop: 8,
-    backgroundColor: "#171522", borderWidth: 1, borderColor: "#34283A",
+  playHint: {
+    ...typography.caption,
+    color: neutral.textTertiary,
+    textAlign: "center",
+    marginTop: spacing.md,
   },
-  noticeIcon: { color: "#F3A6C8", fontSize: 19, marginRight: 12 },
-  noticeBody: { flex: 1 },
-  noticeTitle: { color: "#EDE5EC", fontSize: 11, fontWeight: "800" },
-  noticeCopy: { color: "#9993A1", fontSize: 10, lineHeight: 16, marginTop: 5 },
+  badgeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+  },
+  tileRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    flexWrap: "wrap",
+  },
+  profileStrip: {
+    marginTop: spacing.md,
+  },
+  profileName: {
+    ...typography.subtitle,
+    color: neutral.textPrimary,
+    marginTop: spacing.sm,
+  },
+  profileMeta: {
+    ...typography.caption,
+    color: neutral.textTertiary,
+    marginTop: spacing.xs,
+  },
+  listPanel: {
+    paddingVertical: spacing.sm,
+  },
+  rowDivider: {
+    height: 1,
+    backgroundColor: neutral.divider,
+    marginHorizontal: spacing.md,
+  },
+  footnote: {
+    ...typography.caption,
+    color: neutral.textTertiary,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
+    paddingTop: spacing.sm,
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: 0,
+  },
 });
