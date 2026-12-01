@@ -1,5 +1,5 @@
 /**
- * Shared primitive types for the SakuraCraft core layer.
+ * Shared primitive types for the Sakura Client core layer.
  *
  * `Result` makes error handling explicit instead of relying on thrown
  * exceptions across module boundaries. `Available<T>` distinguishes data that

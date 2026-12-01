@@ -13,7 +13,7 @@ export function TopBar() {
       </View>
       <View style={styles.brandTextWrap}>
         <Text style={styles.brandName}>
-          SAKURA<Text style={{ color: palette.accent }}>CRAFT</Text>
+          SAKURA<Text style={{ color: palette.accent }}>CLIENT</Text>
         </Text>
         <Text style={styles.brandCaption}>A BETTER WAY TO PLAY</Text>
       </View>

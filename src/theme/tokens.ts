@@ -1,7 +1,7 @@
 import type { TextStyle } from "react-native";
 
 /**
- * SakuraCraft design tokens — static foundation.
+ * Sakura Client design tokens — static foundation.
  * Accent colors live in `themes.ts` and are resolved per user theme choice.
  * Keep native/runtime concerns out of the design system.
  */

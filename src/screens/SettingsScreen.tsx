@@ -106,7 +106,7 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
         <ListRow
           icon="moon"
           title="Dark theme"
-          subtitle="SakuraCraft is dark-first by design."
+          subtitle="Sakura Client is dark-first by design."
           right={<StatusBadge kind="info" label="LOCKED" />}
         />
       </Panel>
@@ -186,7 +186,7 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
             <Text style={[styles.aboutMarkText, { color: palette.onAccent }]}>桜</Text>
           </View>
           <View style={styles.aboutTitleWrap}>
-            <Text style={styles.aboutTitle}>SakuraCraft</Text>
+            <Text style={styles.aboutTitle}>Sakura Client</Text>
             <Text style={styles.aboutVersion}>v{APP_VERSION} · Launcher UI preview</Text>
           </View>
           <StatusBadge kind="sample" label="PREVIEW" />
