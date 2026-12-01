@@ -9,6 +9,7 @@ export function createEmptyDeviceProfile(): DeviceProfile {
   return {
     collectedAt: null,
     model: unavailable("not-collected"),
+    osFamily: unavailable("not-collected"),
     osVersion: unavailable("not-collected"),
     cpuArchitecture: unavailable("not-collected"),
     cpuCores: unavailable("not-collected"),
@@ -30,6 +31,7 @@ export function mergeDeviceProfile(
   return {
     collectedAt: patch.collectedAt !== undefined ? patch.collectedAt : base.collectedAt,
     model: patch.model ?? base.model,
+    osFamily: patch.osFamily ?? base.osFamily,
     osVersion: patch.osVersion ?? base.osVersion,
     cpuArchitecture: patch.cpuArchitecture ?? base.cpuArchitecture,
     cpuCores: patch.cpuCores ?? base.cpuCores,
