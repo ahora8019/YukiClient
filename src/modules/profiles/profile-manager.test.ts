@@ -86,4 +86,19 @@ describe("ProfileManager", () => {
     expect(await second.get("survival")).toBeDefined();
     expect(await second.list()).toHaveLength(1);
   });
+
+  it("supports valid ids that collide with Object prototype property names", async () => {
+    const manager = new ProfileManager(new InMemoryKeyValueStore());
+
+    for (const id of ["constructor", "toString"]) {
+      const result = await manager.create({ ...validInput, id });
+      expect(result.ok).toBe(true);
+      expect(await manager.get(id)).toMatchObject({ id });
+    }
+
+    expect((await manager.list()).map((profile) => profile.id)).toEqual([
+      "constructor",
+      "toString",
+    ]);
+  });
 });
