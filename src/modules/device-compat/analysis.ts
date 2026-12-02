@@ -275,7 +275,7 @@ function graphicsCriterion(
     };
   }
   const renderer = gpuRenderer.value.trim();
-  if (renderer.length === 0 || /^(unknown|unavailable|not collected|n\\/a)$/i.test(renderer)) {
+  if (renderer.length === 0 || /^(unknown|unavailable|not collected|n\/a)$/i.test(renderer)) {
     return {
       criterion: "graphics",
       status: "unknown",
