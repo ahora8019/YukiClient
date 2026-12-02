@@ -90,6 +90,14 @@ function memoryCriterion(
     return { criterion: "memory", status, verdict: "unknown", detail: "Total RAM unknown" };
   }
   const mb = memoryMb.value;
+  if (!Number.isFinite(mb) || mb <= 0) {
+    return {
+      criterion: "memory",
+      status: "unknown",
+      verdict: "unknown",
+      detail: "Total RAM value is invalid",
+    };
+  }
   if (mb < t.badMemoryBelowMb) {
     return {
       criterion: "memory",
@@ -115,6 +123,14 @@ function cpuCriterion(cores: Available<number>, t: CompatibilityThresholds): Cri
     return { criterion: "cpu", status, verdict: "unknown", detail: "CPU core count unknown" };
   }
   const count = cores.value;
+  if (!Number.isSafeInteger(count) || count <= 0) {
+    return {
+      criterion: "cpu",
+      status: "unknown",
+      verdict: "unknown",
+      detail: "CPU core count is invalid",
+    };
+  }
   if (count < t.badCoresBelow) {
     return {
       criterion: "cpu",
@@ -147,7 +163,15 @@ function architectureCriterion(
       detail: "CPU architecture unknown",
     };
   }
-  const id = arch.value.toLowerCase();
+  const id = arch.value.trim().toLowerCase();
+  if (id.length === 0) {
+    return {
+      criterion: "architecture",
+      status: "unknown",
+      verdict: "unknown",
+      detail: "CPU architecture is invalid",
+    };
+  }
   if (t.fullArchitectures.some((known) => known.toLowerCase() === id)) {
     return {
       criterion: "architecture",
@@ -212,7 +236,15 @@ function osCriterion(
   const versionText = osVersion.available ? osVersion.value : "unknown";
   if (osVersion.available && floor !== undefined) {
     const major = parseMajor(osVersion.value);
-    if (major !== null && major < floor) {
+    if (major === null) {
+      return {
+        criterion: "os",
+        status: "unknown",
+        verdict: "unknown",
+        detail: `${familyName} version "${versionText}" could not be parsed`,
+      };
+    }
+    if (major < floor) {
       return {
         criterion: "os",
         status,
@@ -242,8 +274,17 @@ function graphicsCriterion(
       detail: "Graphics capability unknown",
     };
   }
+  const renderer = gpuRenderer.value.trim();
+  if (renderer.length === 0 || /^(unknown|unavailable|not collected|n\\/a)$/i.test(renderer)) {
+    return {
+      criterion: "graphics",
+      status: "unknown",
+      verdict: "unknown",
+      detail: "Graphics renderer value is not usable",
+    };
+  }
   void t; // Reserved for future GPU-specific thresholds.
-  return { criterion: "graphics", status, verdict: "good", detail: `GPU: ${gpuRenderer.value}` };
+  return { criterion: "graphics", status, verdict: "good", detail: `GPU: ${renderer}` };
 }
 
 export function analyzeDeviceCompatibility(
